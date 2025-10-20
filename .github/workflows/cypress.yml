@@ -1,0 +1,57 @@
+name: Cypress Tests
+
+on:
+  push:
+    branches: [ main, develop ]
+  pull_request:
+    branches: [ main ]
+  schedule:
+    # Ejecutar tests todos los días a las 6 AM
+    - cron: '0 6 * * *'
+
+jobs:
+  cypress-run:
+    runs-on: ubuntu-22.04
+    
+    strategy:
+      matrix:
+        # Ejecutar en múltiples navegadores
+        browser: [chrome, firefox, edge]
+    
+    steps:
+      - name: Checkout código
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+          cache: 'npm'
+
+      - name: Instalar dependencias
+        run: npm ci
+
+      - name: Ejecutar tests de Cypress
+        uses: cypress-io/github-action@v6
+        with:
+          browser: ${{ matrix.browser }}
+          headed: false
+          config-file: cypress.config.js
+        env:
+          CYPRESS_BASE_URL: https://www.saucedemo.com
+
+      - name: Subir screenshots de fallos
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-screenshots-${{ matrix.browser }}
+          path: cypress/screenshots
+          retention-days: 7
+
+      - name: Subir videos
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: cypress-videos-${{ matrix.browser }}
+          path: cypress/videos
+          retention-days: 7
